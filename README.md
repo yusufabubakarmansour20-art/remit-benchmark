@@ -1,6 +1,4 @@
-# Remit Benchmark: USD → NGN
-
-The Remittance Index: USD → NGN
+# Remit Benchmark: Remittance Index for USD → NGN
 
 A public, on-chain benchmark of what a recipient receives from a remittance corridor. Each record is a cost report, stored on Stellar Soroban, with an evidence hash. The contract computes a per-corridor index that anyone can read.
 
