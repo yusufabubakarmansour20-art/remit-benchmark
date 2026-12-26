@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remittance Index: USD → NGN (testnet sample data)</title>
+<style>
+  :root { --ink:#1b1f24; --muted:#5b6470; --line:#e2e6ec; --bg:#f7f8fa; --accent:#0b6e4f; --warn:#8a5a00; --warnbg:#fff5e0; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 28px 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  .banner { background: var(--warnbg); color: var(--warn); border: 1px solid #f0d9a6; border-radius: 8px; padding: 12px 14px; margin: 16px 0; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .card .k { color: var(--muted); font-size: 13px; }
+  .card .v { font-size: 24px; font-weight: 650; margin-top: 2px; }
+  .card .s { color: var(--muted); font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  th { background: #fafbfc; color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  code { font-size: 12px; word-break: break-all; }
+  a { color: var(--accent); }
+  .calc { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px; display:flex; gap:12px; align-items:end; flex-wrap:wrap; }
+  .calc label { display:flex; flex-direction:column; font-size: 13px; color: var(--muted); gap:4px; }
+  .calc input { font-size: 16px; padding: 8px 10px; border:1px solid #c9d0d9; border-radius:6px; width: 180px; }
+  .calc .out { font-size: 15px; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Remittance Index: USD → NGN</h1>
+  <p class="sub">A public benchmark of what a recipient receives, built from submitted records on Stellar testnet.</p>
+
+  <div class="banner">
+    <strong>Sample data only.</strong> These five records are labeled test data on Stellar testnet. They are not real remittances or real payouts.
+    A record shows that an approved reporter submitted it with an evidence hash. It does not prove the payout happened.
+    Reporters are admin-approved in v1, so this index is not trustless.
+  </div>
+
+  <h2>Current index</h2>
+  <div class="cards" id="cards"></div>
+  <p class="note" id="snapmeta"></p>
+
+  <h2>Calculator</h2>
+  <div class="calc">
+    <label>Amount sent (USD)
+      <input id="amt" type="number" min="1" step="1" value="200">
+    </label>
+    <div class="out" id="calcOut"></div>
+  </div>
+  <p class="note">Expected naira range from the sample records, using each record's naira received per $200. Not a quote. Real payouts vary by provider, time, and rate.</p>
+
+  <h2>Records</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Record</th><th class="num">Sent (USD)</th><th class="num">Fee (USD)</th>
+        <th class="num">Received (NGN)</th><th class="num">Cost</th><th class="num">Per $200 (NGN)</th>
+        <th>Evidence hash</th><th>Transaction</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p class="note">Cost = (sent − received valued at the reference rate of 1,620 NGN/USD) ÷ sent. Reference rate is fixed for sample data.</p>
+
+  <footer>
+    Contract: <code id="cid"></code> · Network: testnet · Corridor: USD_NGN ·
+    <a id="lab" target="_blank" rel="noopener">View contract on Stellar Lab</a>
+  </footer>
+</main>
+
+<script>
+const SNAP = {
+  "contract_id": "CBV6UW7SHUNCYLBBGZY2GIAXKYNFECG52567PAJ3YOBYSWZK22P3XETH",
+  "network": "testnet",
+  "corridor": "USD_NGN",
+  "sample_data": true,
+  "reference_rate_kobo_per_usd": 162000,
+  "index": {
+    "avg_cost_bps": "558",
+    "avg_received_per_200": "30592000",
+    "corridor": "USD_NGN",
+    "count": 5,
+    "latest_timestamp": 1798281855,
+    "max_cost_bps": "1000",
+    "max_received_per_200": "32000000",
+    "min_cost_bps": "123",
+    "min_received_per_200": "29160000"
+  },
+  "records": [
+    {
+      "corridor": "USD_NGN",
+      "cost_bps": "123",
+      "evidence_ref": "126438316d8567fe87dc2f79e1b2ee7ce974ae369a3971242a55ea89de68ec8d",
+      "fee_cents": "1000",
+      "ledger": 6451635,
+      "rate_minor_per_usd": "162000",
+      "received_minor": "32000000",
+      "received_per_200": "32000000",
+      "reporter": "GAOL5NSSMM24YEVLJVN74ZATR7QWTHAMSZKB33V6S5RJ7EDYKAOU67JD",
+      "sent_cents": "20000",
+      "timestamp": 1798281835,
+      "value_delivered_cents": "19753",
+      "record_id": "0000000000000000000000000000000000000000000000000000000000000001",
+      "label": "SAMPLE-001",
+      "tx_hash": "f805d7405a95d1836555bafe2e193220b42af47b441fd2ee969001a42f785b3d"
+    },
+    {
+      "corridor": "USD_NGN",
+      "cost_bps": "1000",
+      "evidence_ref": "ada2eae871df820590b7d80580423d63a446e320d20aa5182d59893d81238c34",
+      "fee_cents": "1500",
+      "ledger": 6451636,
+      "rate_minor_per_usd": "162000",
+      "received_minor": "29160000",
+      "received_per_200": "29160000",
+      "reporter": "GAOL5NSSMM24YEVLJVN74ZATR7QWTHAMSZKB33V6S5RJ7EDYKAOU67JD",
+      "sent_cents": "20000",
+      "timestamp": 1798281840,
+      "value_delivered_cents": "18000",
+      "record_id": "0000000000000000000000000000000000000000000000000000000000000002",
+      "label": "SAMPLE-002",
+      "tx_hash": "3131a511ebe0c6d4827bc680ac9c7092960a101ecca813f68366b922cd045ae9"
+    },
+    {
+      "corridor": "USD_NGN",
+      "cost_bps": "432",
+      "evidence_ref": "c33cd08991e75b3ae88170e148441c218d0ef80b667f2f5f06f67fbba4d0fbf4",
+      "fee_cents": "800",
+      "ledger": 6451637,
+      "rate_minor_per_usd": "162000",
+      "received_minor": "31000000",
+      "received_per_200": "31000000",
+      "reporter": "GAOL5NSSMM24YEVLJVN74ZATR7QWTHAMSZKB33V6S5RJ7EDYKAOU67JD",
+      "sent_cents": "20000",
+      "timestamp": 1798281845,
+      "value_delivered_cents": "19135",
+      "record_id": "0000000000000000000000000000000000000000000000000000000000000003",
+      "label": "SAMPLE-003",
+      "tx_hash": "67c10f1be993fd8763eaf9e5fb0f44bc6344b9d73d3c1deb3042fdc0777909eb"
+    },
+    {
+      "corridor": "USD_NGN",
+      "cost_bps": "494",
+      "evidence_ref": "4c2c00be8f4a8083d0a9f52c4213b46329a95d8fcb07e24da9ae30eb98473a2d",
+      "fee_cents": "2000",
+      "ledger": 6451638,
+      "rate_minor_per_usd": "162000",
+      "received_minor": "77000000",
+      "received_per_200": "30800000",
+      "reporter": "GAOL5NSSMM24YEVLJVN74ZATR7QWTHAMSZKB33V6S5RJ7EDYKAOU67JD",
+      "sent_cents": "50000",
+      "timestamp": 1798281850,
+      "value_delivered_cents": "47530",
+      "record_id": "0000000000000000000000000000000000000000000000000000000000000004",
+      "label": "SAMPLE-004",
+      "tx_hash": "bb42318678df1a0e03981c9fc15956577629b3baa9fcb7fd4fac86538020e38a"
+    },
+    {
+      "corridor": "USD_NGN",
+      "cost_bps": "741",
+      "evidence_ref": "40b61358b11aab67ff2e9b7fa2bf0bd709f007a7f392f44c808fec0e8430feb1",
+      "fee_cents": "500",
+      "ledger": 6451639,
+      "rate_minor_per_usd": "162000",
+      "received_minor": "15000000",
+      "received_per_200": "30000000",
+      "reporter": "GAOL5NSSMM24YEVLJVN74ZATR7QWTHAMSZKB33V6S5RJ7EDYKAOU67JD",
+      "sent_cents": "10000",
+      "timestamp": 1798281855,
+      "value_delivered_cents": "9259",
+      "record_id": "0000000000000000000000000000000000000000000000000000000000000005",
+      "label": "SAMPLE-005",
+      "tx_hash": "b7b1edf42665a9e6d6e49cb927d9a8bd85f783be80d36053061dd5f3c4e7e952"
+    }
+  ]
+};
+const fmtInt = n => Number(n).toLocaleString('en-US');
+const fmtPct = bps => (Number(bps) / 100).toFixed(2) + '%';
+const kobo2ngn = k => Number(k) / 100;
+const short = h => h.slice(0, 10) + '…' + h.slice(-6);
+
+function render() {
+  if (!SNAP) { document.body.insertAdjacentHTML('afterbegin', '<p>Snapshot data missing.</p>'); return; }
+  const idx = SNAP.index;
+  const cards = [
+    ['Average cost', fmtPct(idx.avg_cost_bps), `range ${fmtPct(idx.min_cost_bps)} to ${fmtPct(idx.max_cost_bps)}`],
+    ['Average received per $200', '₦' + fmtInt(kobo2ngn(idx.avg_received_per_200)), 'sample data'],
+    ['Lowest received per $200', '₦' + fmtInt(kobo2ngn(idx.min_received_per_200)), 'sample data'],
+    ['Highest received per $200', '₦' + fmtInt(kobo2ngn(idx.max_received_per_200)), 'sample data'],
+    ['Records', String(idx.count), 'sample, testnet'],
+  ];
+  document.getElementById('cards').innerHTML = cards.map(([k, v, s]) =>
+    `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+  document.getElementById('snapmeta').textContent =
+    `Snapshot read from the contract. Latest record timestamp: ${new Date(Number(idx.latest_timestamp) * 1000).toUTCString()}.`;
+
+  document.getElementById('rows').innerHTML = SNAP.records.map(r => `
+    <tr>
+      <td>${r.label}</td>
+      <td class="num">$${fmtInt(Number(r.sent_cents) / 100)}</td>
+      <td class="num">$${(Number(r.fee_cents) / 100).toFixed(2)}</td>
+      <td class="num">₦${fmtInt(kobo2ngn(r.received_minor))}</td>
+      <td class="num">${fmtPct(r.cost_bps)}</td>
+      <td class="num">₦${fmtInt(kobo2ngn(r.received_per_200))}</td>
+      <td><code title="${r.evidence_ref}">${short(r.evidence_ref)}</code></td>
+      <td><a href="https://stellar.expert/explorer/testnet/tx/${r.tx_hash}" target="_blank" rel="noopener">tx ${short(r.tx_hash)}</a></td>
+    </tr>`).join('');
+
+  document.getElementById('cid').textContent = SNAP.contract_id;
+  const lab = document.getElementById('lab');
+  lab.href = `https://lab.stellar.org/r/testnet/contract/${SNAP.contract_id}`;
+
+  const amt = document.getElementById('amt');
+  const calc = () => {
+    const usd = Number(amt.value) || 0;
+    const lo = kobo2ngn(idx.min_received_per_200) * usd / 200;
+    const hi = kobo2ngn(idx.max_received_per_200) * usd / 200;
+    const avg = kobo2ngn(idx.avg_received_per_200) * usd / 200;
+    document.getElementById('calcOut').innerHTML =
+      `For $${fmtInt(usd)}: about <strong>₦${fmtInt(Math.round(avg))}</strong> on average (range ₦${fmtInt(Math.round(lo))} to ₦${fmtInt(Math.round(hi))}).`;
+  };
+  amt.addEventListener('input', calc);
+  calc();
+}
+render();
+</script>
+</body>
+</html>
