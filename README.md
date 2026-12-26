@@ -1,4 +1,6 @@
-# Remittance Index: USD → NGN
+# Remit Benchmark: USD → NGN
+
+The Remittance Index: USD → NGN
 
 A public, on-chain benchmark of what a recipient receives from a remittance corridor. Each record is a cost report, stored on Stellar Soroban, with an evidence hash. The contract computes a per-corridor index that anyone can read.
 
@@ -43,7 +45,8 @@ SPEC.md                       Definitions, rules, and tests
 Requires Rust with the `wasm32v1-none` target.
 
 ```sh
-cd remittance-index
+git clone https://github.com/yusufabubakarmansour20-art/remit-benchmark.git
+cd remit-benchmark
 cargo test
 ```
 
