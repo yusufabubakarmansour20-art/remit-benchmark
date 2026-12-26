@@ -32,7 +32,7 @@ scripts/seed_testnet.sh       Deploys to testnet and submits sample records
 scripts/build_dashboard.py    Inlines the snapshot into the dashboard
 web/template.html             Dashboard source
 web/snapshot.json             Index and records read from the contract
-web/index.html                Built dashboard (open directly in a browser)
+web/index.html                Built dashboard (live read with snapshot fallback)
 SPEC.md                       Definitions, rules, and tests
 ```
 
@@ -80,7 +80,7 @@ stellar contract invoke --id <CONTRACT_ID> --source admin --network testnet -- \
 
 ### 5. Open the dashboard
 
-Open `web/index.html` in a browser. It works without a server and without network access. The data is a snapshot from the contract. To rebuild after changes, run `python3 scripts/build_dashboard.py`.
+Open `web/index.html` in a browser. It reads the index and each sample record live from testnet through the Soroban RPC, and shows a check next to each record that matches the chain. If the live read fails, it falls back to a snapshot saved at build time, and the status line says so. To rebuild after changes, run `python3 scripts/build_dashboard.py`.
 
 ## Contract API
 
@@ -105,7 +105,8 @@ The contract has 11 unit tests covering: one-time initialization, reporter-only 
 - **Sample data only.** The five records are labeled test data.
 - **Fixed reference rate.** Sample records use 1,620 NGN/USD. A real index would need a published rate source for each record.
 - **Mean, not median.** The index uses average, min, and max. A median is not computed on-chain.
-- **Dashboard reads a snapshot.** It does not query the contract live. A live read via Soroban RPC is future work.
+- **Dashboard needs network for the live read.** Without it, the page shows the build-time snapshot.
+- **Record list is fixed.** The contract has no list function, so the dashboard checks the five sample records by ID. Records added later will not appear until the snapshot is rebuilt.
 - **Not audited.** Do not use for real money.
 
 ## Stack

@@ -5,30 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Remittance Index: USD → NGN (testnet sample data)</title>
 <style>
-  :root { --ink:#1b1f24; --muted:#5b6470; --line:#e2e6ec; --bg:#f7f8fa; --accent:#0b6e4f; --warn:#8a5a00; --warnbg:#fff5e0; }
+  :root { --ink:#1b1f24; --muted:#5b6470; --line:#e2e6ec; --bg:#f7f8fa; --accent:#0b6e4f; --warn:#8a5a00; --warnbg:#fff5e0; --ok:#0b6e4f; --okbg:#e6f4ee; }
   * { box-sizing: border-box; }
   body { margin:0; font: 15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color:var(--ink); background:var(--bg); }
-  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
   h1 { font-size: 26px; margin: 0 0 4px; }
   h2 { font-size: 18px; margin: 28px 0 10px; }
   .sub { color: var(--muted); margin: 0 0 16px; }
   .banner { background: var(--warnbg); color: var(--warn); border: 1px solid #f0d9a6; border-radius: 8px; padding: 12px 14px; margin: 16px 0; }
+  .status { display:inline-block; font-size: 13px; padding: 3px 9px; border-radius: 999px; background: #eef1f5; color: var(--muted); margin-bottom: 10px; }
+  .status.live { background: var(--okbg); color: var(--ok); }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
   .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
   .card .k { color: var(--muted); font-size: 13px; }
   .card .v { font-size: 24px; font-weight: 650; margin-top: 2px; }
   .card .s { color: var(--muted); font-size: 12px; }
+  .wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); font-size: 14px; white-space: nowrap; }
   th { background: #fafbfc; color: var(--muted); font-weight: 600; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-  code { font-size: 12px; word-break: break-all; }
+  code { font-size: 12px; }
   a { color: var(--accent); }
   .calc { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px; display:flex; gap:12px; align-items:end; flex-wrap:wrap; }
   .calc label { display:flex; flex-direction:column; font-size: 13px; color: var(--muted); gap:4px; }
   .calc input { font-size: 16px; padding: 8px 10px; border:1px solid #c9d0d9; border-radius:6px; width: 180px; }
   .calc .out { font-size: 15px; }
   .note { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .chk { color: var(--ok); font-weight: 600; }
+  .chk.bad { color: #b00020; }
   footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
 </style>
 </head>
@@ -43,6 +48,7 @@
     Reporters are admin-approved in v1, so this index is not trustless.
   </div>
 
+  <span class="status" id="status">Loading…</span>
   <h2>Current index</h2>
   <div class="cards" id="cards"></div>
   <p class="note" id="snapmeta"></p>
@@ -57,17 +63,19 @@
   <p class="note">Expected naira range from the sample records, using each record's naira received per $200. Not a quote. Real payouts vary by provider, time, and rate.</p>
 
   <h2>Records</h2>
+  <div class="wrap">
   <table>
     <thead>
       <tr>
         <th>Record</th><th class="num">Sent (USD)</th><th class="num">Fee (USD)</th>
         <th class="num">Received (NGN)</th><th class="num">Cost</th><th class="num">Per $200 (NGN)</th>
-        <th>Evidence hash</th><th>Transaction</th>
+        <th>Evidence hash</th><th>Transaction</th><th>On-chain check</th>
       </tr>
     </thead>
     <tbody id="rows"></tbody>
   </table>
-  <p class="note">Cost = (sent − received valued at the reference rate of 1,620 NGN/USD) ÷ sent. Reference rate is fixed for sample data.</p>
+  </div>
+  <p class="note">Cost = (sent − received valued at the reference rate of 1,620 NGN/USD) ÷ sent. The reference rate is fixed for sample data.</p>
 
   <footer>
     Contract: <code id="cid"></code> · Network: testnet · Corridor: USD_NGN ·
@@ -76,6 +84,7 @@
 </main>
 
 <script>
+// Snapshot written at build time. Used when the live read is unavailable.
 const SNAP = {
   "contract_id": "CBV6UW7SHUNCYLBBGZY2GIAXKYNFECG52567PAJ3YOBYSWZK22P3XETH",
   "network": "testnet",
@@ -185,10 +194,16 @@ const fmtInt = n => Number(n).toLocaleString('en-US');
 const fmtPct = bps => (Number(bps) / 100).toFixed(2) + '%';
 const kobo2ngn = k => Number(k) / 100;
 const short = h => h.slice(0, 10) + '…' + h.slice(-6);
+let current = null;
 
-function render() {
-  if (!SNAP) { document.body.insertAdjacentHTML('afterbegin', '<p>Snapshot data missing.</p>'); return; }
-  const idx = SNAP.index;
+function setStatus(text, live) {
+  const el = document.getElementById('status');
+  el.textContent = text;
+  el.className = 'status' + (live ? ' live' : '');
+}
+
+function renderIndex(idx, sourceText) {
+  current = idx;
   const cards = [
     ['Average cost', fmtPct(idx.avg_cost_bps), `range ${fmtPct(idx.min_cost_bps)} to ${fmtPct(idx.max_cost_bps)}`],
     ['Average received per $200', '₦' + fmtInt(kobo2ngn(idx.avg_received_per_200)), 'sample data'],
@@ -199,9 +214,26 @@ function render() {
   document.getElementById('cards').innerHTML = cards.map(([k, v, s]) =>
     `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
   document.getElementById('snapmeta').textContent =
-    `Snapshot read from the contract. Latest record timestamp: ${new Date(Number(idx.latest_timestamp) * 1000).toUTCString()}.`;
+    `${sourceText} Latest record: ${new Date(Number(idx.latest_timestamp) * 1000).toUTCString()}.`;
+}
 
-  document.getElementById('rows').innerHTML = SNAP.records.map(r => `
+function bindCalc() {
+  const amt = document.getElementById('amt');
+  const calc = () => {
+    if (!current) return;
+    const usd = Number(amt.value) || 0;
+    const lo = kobo2ngn(current.min_received_per_200) * usd / 200;
+    const hi = kobo2ngn(current.max_received_per_200) * usd / 200;
+    const avg = kobo2ngn(current.avg_received_per_200) * usd / 200;
+    document.getElementById('calcOut').innerHTML =
+      `For $${fmtInt(usd)}: about <strong>₦${fmtInt(Math.round(avg))}</strong> on average (range ₦${fmtInt(Math.round(lo))} to ₦${fmtInt(Math.round(hi))}).`;
+  };
+  amt.addEventListener('input', calc);
+  calc();
+}
+
+function renderRecords() {
+  document.getElementById('rows').innerHTML = SNAP.records.map((r, i) => `
     <tr>
       <td>${r.label}</td>
       <td class="num">$${fmtInt(Number(r.sent_cents) / 100)}</td>
@@ -211,25 +243,76 @@ function render() {
       <td class="num">₦${fmtInt(kobo2ngn(r.received_per_200))}</td>
       <td><code title="${r.evidence_ref}">${short(r.evidence_ref)}</code></td>
       <td><a href="https://stellar.expert/explorer/testnet/tx/${r.tx_hash}" target="_blank" rel="noopener">tx ${short(r.tx_hash)}</a></td>
+      <td id="chk-${i}">not checked</td>
     </tr>`).join('');
-
   document.getElementById('cid').textContent = SNAP.contract_id;
-  const lab = document.getElementById('lab');
-  lab.href = `https://lab.stellar.org/r/testnet/contract/${SNAP.contract_id}`;
-
-  const amt = document.getElementById('amt');
-  const calc = () => {
-    const usd = Number(amt.value) || 0;
-    const lo = kobo2ngn(idx.min_received_per_200) * usd / 200;
-    const hi = kobo2ngn(idx.max_received_per_200) * usd / 200;
-    const avg = kobo2ngn(idx.avg_received_per_200) * usd / 200;
-    document.getElementById('calcOut').innerHTML =
-      `For $${fmtInt(usd)}: about <strong>₦${fmtInt(Math.round(avg))}</strong> on average (range ₦${fmtInt(Math.round(lo))} to ₦${fmtInt(Math.round(hi))}).`;
-  };
-  amt.addEventListener('input', calc);
-  calc();
+  document.getElementById('lab').href = `https://lab.stellar.org/r/testnet/contract/${SNAP.contract_id}`;
 }
-render();
+
+// Called by the live module after it reads the contract.
+window.onLiveIndex = function (liveIdx) {
+  renderIndex(liveIdx, 'Live from the testnet contract.');
+  setStatus('Live: read from Stellar testnet', true);
+};
+window.onLiveRecord = function (i, ok, detail) {
+  const el = document.getElementById('chk-' + i);
+  if (!el) return;
+  el.innerHTML = ok ? '<span class="chk">✓ matches chain</span>' : `<span class="chk bad">✗ ${detail}</span>`;
+};
+window.onLiveFailed = function (msg) {
+  setStatus('Live read unavailable, showing build snapshot', false);
+  console.warn('Live read failed:', msg);
+};
+
+if (SNAP) {
+  renderIndex(SNAP.index, 'Snapshot from build time.');
+  renderRecords();
+  bindCalc();
+  setStatus('Snapshot (live read pending)', false);
+} else {
+  document.body.insertAdjacentHTML('afterbegin', '<p>Snapshot data missing.</p>');
+}
+</script>
+
+<script type="module">
+// Live read via Soroban RPC. If this module fails to load, the snapshot stays on screen.
+(async () => {
+  try {
+    const mod = await import('https://cdn.jsdelivr.net/npm/@stellar/stellar-sdk@14.6.1/+esm');
+    const S = mod.StellarSdk || mod.default;
+    const cid = document.getElementById('cid').textContent.trim();
+    const server = new S.rpc.Server('https://soroban-testnet.stellar.org');
+    const contract = new S.Contract(cid);
+    // Read-only simulation. No account signs anything. The source is a placeholder public key.
+    const SOURCE = 'GDQHCWBKLDE2HORTNYC5SFKK2JPZVIGZZFJO4VOBVYYMXIMBMMHSNK2J';
+    const call = async (fn, args) => {
+      const tx = new S.TransactionBuilder(new S.Account(SOURCE, '0'), {
+        fee: '100000', networkPassphrase: S.Networks.TESTNET,
+      }).addOperation(contract.call(fn, ...args)).setTimeout(30).build();
+      const sim = await server.simulateTransaction(tx);
+      if (S.rpc.Api.isSimulationError(sim)) throw new Error(sim.error);
+      return S.scValToNative(sim.result.retval);
+    };
+    const idx = await call('get_index', [S.nativeToScVal('USD_NGN', { type: 'symbol' })]);
+    window.onLiveIndex(idx);
+    const records = SNAP.records;
+    for (let i = 0; i < records.length; i++) {
+      const r = records[i];
+      try {
+        const bytes = Uint8Array.from(r.record_id.match(/../g).map(h => parseInt(h, 16)));
+        const rec = await call('get_record', [S.nativeToScVal(bytes, { type: 'bytes' })]);
+        const same = String(rec.cost_bps) === String(r.cost_bps)
+          && String(rec.received_minor) === String(r.received_minor)
+          && String(rec.received_per_200) === String(r.received_per_200);
+        window.onLiveRecord(i, same, same ? '' : 'differs from snapshot');
+      } catch (e) {
+        window.onLiveRecord(i, false, 'not found on chain');
+      }
+    }
+  } catch (e) {
+    window.onLiveFailed(e && e.message ? e.message : String(e));
+  }
+})();
 </script>
 </body>
 </html>
