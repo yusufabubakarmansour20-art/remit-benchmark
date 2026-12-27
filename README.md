@@ -38,9 +38,13 @@ SPEC.md                       Definitions, rules, and tests
 
 ## How to run
 
+**Quickest demo (no install):** open `web/index.html` in a browser. It reads the live index from testnet.
+
+The full steps are below.
+
 ### 1. Contract tests
 
-Requires Rust with the `wasm32v1-none` target.
+Requires Rust (tested with 1.101).
 
 ```sh
 git clone https://github.com/yusufabubakarmansour20-art/remit-benchmark.git
@@ -48,11 +52,14 @@ cd remit-benchmark
 cargo test
 ```
 
+Expected result: `11 passed; 0 failed`.
+
 ### 2. Build the contract
 
-Requires the Stellar CLI (30.x).
+Requires the Stellar CLI (30.x) and the `wasm32v1-none` target.
 
 ```sh
+rustup target add wasm32v1-none
 stellar contract build
 ```
 
@@ -66,13 +73,17 @@ stellar keys generate reporter1 --network testnet --fund
 ./scripts/seed_testnet.sh
 ```
 
-To add records to an existing contract, pass its ID:
+The sample records use fixed IDs 1 to 5. Run the script once per contract. Running it again on the same contract fails with `DuplicateRecord`.
+
+To submit to an existing contract, pass its ID. That contract must already be initialized and have `reporter1` approved. To add new records to a seeded contract, change the record IDs in the `RECORDS` list first.
 
 ```sh
 CONTRACT_ID=C... ./scripts/seed_testnet.sh
 ```
 
 ### 4. Read the index
+
+Any funded testnet account can be the `--source`. The `admin` identity from step 3 works.
 
 ```sh
 stellar contract invoke --id <CONTRACT_ID> --source admin --network testnet -- \
